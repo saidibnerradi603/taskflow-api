@@ -25,6 +25,7 @@ class TaskCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=100)
     description: str = ""
     status: str = Field(default="pending", pattern="^(pending|in_progress|done)$")
+    priority: str = Field(..., pattern="^(low|medium|high)$")
 
 
 class TaskUpdate(BaseModel):
@@ -35,9 +36,9 @@ class TaskUpdate(BaseModel):
 
 # --- Endpoints ---
 
-@app.post("/tasks", status_code=201)
+@app.post("/todos", status_code=201)
 async def create_task(task: TaskCreate):
-    """Create a new task"""
+    """Create a new todo"""
     global task_counter
     task_counter += 1
     new_task = {
@@ -45,6 +46,7 @@ async def create_task(task: TaskCreate):
         "title": task.title,
         "description": task.description,
         "status": task.status,
+        "priority": task.priority,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     tasks_db[task_counter] = new_task
@@ -60,7 +62,7 @@ async def get_tasks(status: str | None = None):
     return all_tasks
 
 
-@app.get("/tasks/search")
+@app.get("/tasks/find")
 async def search_tasks(
     title: str | None = Query(None),
     status: str | None = Query(None),
@@ -101,7 +103,7 @@ async def delete_task(task_id: int):
     if task_id not in tasks_db:
         raise HTTPException(status_code=404, detail="Task not found")
     del tasks_db[task_id]
-    return {"message": "Task deleted successfully", "deletedTaskId": task_id}
+    return {"status": "removed"}
 
 
 if __name__ == "__main__":
